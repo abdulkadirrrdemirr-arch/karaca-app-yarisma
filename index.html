@@ -236,8 +236,8 @@ function app(M){
  const upd=`Veri: 1–${last.getDate()} Aralık · güncellendi ${u.toLocaleDateString('tr-TR',{day:'numeric',month:'short'})} ${u.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})}`;
  const hf=D.hafta?`${dLbl(D.hafta.bas)}–${dLbl(D.hafta.bit)}, ${D.hafta.no}. hafta`:'son hafta';
  const days=D.gunluk||[];
- const dLast=days.length>1?days[days.length-1].top-days[days.length-2].top:null;
- const dPrev=days.length>2?days[days.length-2].top-days[days.length-3].top:null;
+ const dLast=days.length>1&&!days[days.length-1].cok?days[days.length-1].top-days[days.length-2].top:null;
+ const dPrev=days.length>2&&!days[days.length-2].cok?days[days.length-2].top-days[days.length-3].top:null;
  const dayT=S.reduce((a,s)=>a+s.gd,0);
  const lastLbl=dLbl(D.veriSonGun);
 
@@ -304,7 +304,7 @@ function app(M){
   g+=`<line x1="${pl}" x2="${w}" y1="${y(target)}" y2="${y(target)}" stroke="#c0501a" stroke-width="2" stroke-dasharray="6 4"/>`;
   svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.innerHTML=g});
  const ro=new ResizeObserver(()=>drawCharts());
- const daySeries=L=>{if(days.length<2)return [];const out=[];for(let k=1;k<days.length;k++){const v=L?L.reduce((a,s)=>a+((s.seri&&s.seri[k]!=null&&s.seri[k-1]!=null)?s.seri[k]-s.seri[k-1]:0),0):days[k].top-days[k-1].top;out.push([dLbl(days[k].t),v])}return out};
+ const daySeries=L=>{if(days.length<2)return [];const out=[];for(let k=1;k<days.length;k++){if(days[k].cok)continue;const v=L?L.reduce((a,s)=>a+((s.seri&&s.seri[k]!=null&&s.seri[k-1]!=null)?s.seri[k]-s.seri[k-1]:0),0):days[k].top-days[k-1].top;out.push([dLbl(days[k].t),v])}return out};
 
  const groupBars=L=>L.map(g=>`<div class="gbar"><div><b>${esc(g.k)}</b><small>${g.n} mağaza · günde ${g.gd}</small></div><div class="tr"><i style="width:${Math.min(100,g.p*100)}%;background:${g.p>=1?'var(--grn)':g.p<.3?'var(--red)':'var(--amb)'}"></i></div><div class="pc">${pc(g.p)}</div></div>`).join('');
 
@@ -366,7 +366,7 @@ function app(M){
  };
  function aggL(L){const i=L.reduce((a,s)=>a+s.i,0),h=L.reduce((a,s)=>a+s.h,0);return {i,h,p:h?i/h:0,n:L.length}}
  const storeView=s=>{
-  const series=days.length>1&&s.seri?s.seri.slice(1).map((v,k)=>[dLbl(days[k+1].t),v-s.seri[k]]):[];
+  const series=days.length>1&&s.seri?s.seri.slice(1).map((v,k)=>[dLbl(days[k+1].t),v-s.seri[k]]).filter((x,k)=>!days[k+1].cok):[];
   const PL=P.filter(p=>p.st===s);
   const peers=S.filter(x=>x.g===s.g).sort((a,b)=>b.p-a.p),pr=peers.indexOf(s)+1;
   return head(`Mağazalar › ${s.bm?`<span class="lnk" data-go="${s.bmid}">${esc(s.bm)}</span> › `:''}<b>${esc(s.n)}</b>`,s.n)+
