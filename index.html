@@ -207,11 +207,11 @@ const stOf=(i,p)=>i===0?0:p<.25?1:p<.5?2:p<1?3:4;
 const pcls=p=>p>=1?'p2':p<.3?'p0':'p1';
 const kcls=p=>p>=1?'ok':p<.3?'bad':'mid';
 
-function build(D){ D.gruplar={Mastermaid:7,Perfetto:9,Robotea:11}; D.ayHedef=D.ayHedef||{Mastermaid:150,Perfetto:200,Robotea:250};
+function build(D){
  const last=day(D.veriSonGun),start=day(D.basla),end=day(D.bitis);
  const gecen=Math.max(1,Math.round((last-start)/864e5)+1),kalanGun=Math.max(0,Math.round((end-last)/864e5)),dd=last.getDate(),toplamGun=Math.round((end-start)/864e5)+1;
  const S=D.magazalar.map(s=>{
-  const gd=D.gruplar[s.g],h=gd*gecen,ay=D.ayHedef[s.g],p=s.i/h,kal=Math.max(0,ay-s.i);
+  const gd=D.gruplar[s.g],h=gd*gecen,ay=gd*toplamGun,p=s.i/h,kal=Math.max(0,ay-s.i);
   const bm=s.bm?s.bm.replace(/ bölgesi$/i,''):null;
   return {...s,bm,gd,h,ay,p,kal,id:'m-'+slug(s.n),r:s.kapi?(s.i/dd)/(s.kapi/7)*1000:null,gun:kalanGun?Math.ceil(kal/kalanGun):0,st:stOf(s.i,p)};
  });
@@ -266,7 +266,7 @@ function app(M){
  const delta=(a,b)=>a==null||b==null?'':a>=b?`<span class="up">▲ ${fmt(a-b)}</span> önceki güne göre`:`<span class="dn">▼ ${fmt(b-a)}</span> önceki güne göre`;
  const tag=st=>`<span class="tag ${STS[st][1]}">${STS[st][2]}${STS[st][0]}</span>`;
  const mbar=(p,st)=>`<span class="mb"><i style="width:${Math.min(100,p*100)}%;background:${BC[st]}"></i></span>`;
- const foot=`<div class="foot"><p><b>Hesaplama:</b> İndirmeler QR App Dashboard'un "Aralık App İndirme" sayfasından günlük alınır; dashboard 1 Aralık'tan saydığı için gerçekleşme oranları bir miktar yüksek görünür. Bugüne kadarki hedef = grubun günlük hedefi (Mastermaid 7, Perfetto 9, Robotea 11) × 8 Aralık'tan bu yana geçen gün (${gecen}). Ay sonu hedefi 24 günlük mağaza hedefidir: Mastermaid 150, Perfetto 200, Robotea 250. "Günde gereken" = ay sonu hedefine kalan ÷ kalan gün (${kalanGun}).</p><p><b>İndirtme oranı:</b> Ziyaretçi (kapı sayacı) ve fiş sayıları haftalık perakende raporunun ${esc(hf)} verisidir; dönemler farklı olduğu için günlük ortalamalarla hesaplanır. Kapı sayacı verisi olmayan mağazada oran gösterilmez.</p></div>`;
+ const foot=`<div class="foot"><p><b>Hesaplama:</b> İndirmeler QR App Dashboard'un "Aralık App İndirme" sayfasından günlük alınır; dashboard 1 Aralık'tan saydığı için gerçekleşme oranları bir miktar yüksek görünür. Bugüne kadarki hedef = grubun günlük hedefi (Mastermaid 5, Perfetto 8, Robotea 10) × 8 Aralık'tan bu yana geçen gün (${gecen}). Ay sonu hedefi ${toplamGun} günlüktür. "Günde gereken" = ay sonu hedefine kalan ÷ kalan gün (${kalanGun}).</p><p><b>İndirtme oranı:</b> Ziyaretçi (kapı sayacı) ve fiş sayıları haftalık perakende raporunun ${esc(hf)} verisidir; dönemler farklı olduğu için günlük ortalamalarla hesaplanır. Kapı sayacı verisi olmayan mağazada oran gösterilmez.</p></div>`;
 
  const COLS={
   n:['Mağaza',s=>s.n,s=>`${s.st<2?`<span class="wi">${WARN}</span>`:''}<span class="lnk" data-go="${s.id}">${esc(s.n)}</span>`],
@@ -351,7 +351,7 @@ function app(M){
   return head('Mağaza ve personel › <b>Mağazalar</b>','Mağazalar')+`<div class="card"><div class="tools"><input id="mq" type="search" placeholder="Mağaza, il veya bölge müdürü ara" autocomplete="off"><select id="mg"><option value="">Tüm gruplar</option>${Object.keys(D.gruplar).map(x=>`<option${x===g?' selected':''}>${esc(x)}</option>`).join('')}</select><select id="ms"><option value="">Tüm durumlar</option>${STS.map((s,i)=>`<option value="${i}"${String(i)===st?' selected':''}>${esc(s[0])}</option>`).join('')}</select></div><p class="note" id="mc"></p><div id="mt"></div></div>`+foot;
  };
  V.personel=()=>head('Mağaza ve personel › <b>Personel</b>','Personel')+`<div class="card">${full?'':`<div class="alertbox" style="background:#eef2fa;border-color:#cfd8f0;border-left-color:var(--nav)"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="#0b2a6f"/><path d="M8 7v4.5M8 4.6v.1" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg><div>Şu an dashboard'daki en iyi ${P.length} personel gösteriliyor. Tüm personel listesi bir sonraki güncellemede eklenecek.</div></div>`}<div class="tools"><input id="pq" type="search" placeholder="İsim veya mağaza ara" autocomplete="off"><select id="pb"><option value="">Tüm bölgeler</option>${[...BM.map(b=>b.k),...SM.filter(s=>s.own.length).map(s=>s.k)].sort((a,b)=>a.localeCompare(b,'tr')).map(x=>`<option>${esc(x)}</option>`).join('')}</select></div><div id="pt"></div></div>`+foot;
- V.gruplar=()=>head('Mağaza ve personel › <b>Gruplar</b>','Gruplar')+`<div class="kpis">${G.map(g=>kpi(esc(g.k),pc(g.p),`${fmt(g.i)} indirme · ${g.hd}/${g.n} hedefte · günde ${g.gd}`,kcls(g.p))).join('')}</div>`+G.map(g=>`<div class="card"><h2>${esc(g.k)}</h2><p class="note">${g.n} mağaza · günlük hedef ${g.gd} · 24 günlük hedef ${D.ayHedef[g.k]} · 1.000 ziyaretçide ${f1(g.r)}</p>${table(S.filter(s=>s.g===g.k),['n','bm','d','i','h','p','gun','st'],['p','asc'])}</div>`).join('')+foot;
+ V.gruplar=()=>head('Mağaza ve personel › <b>Gruplar</b>','Gruplar')+`<div class="kpis">${G.map(g=>kpi(esc(g.k),pc(g.p),`${fmt(g.i)} indirme · ${g.hd}/${g.n} hedefte · günde ${g.gd}`,kcls(g.p))).join('')}</div>`+G.map(g=>`<div class="card"><h2>${esc(g.k)}</h2><p class="note">${g.n} mağaza · günlük hedef ${g.gd} · ay sonu hedefi ${g.gd*toplamGun} · 1.000 ziyaretçide ${f1(g.r)}</p>${table(S.filter(s=>s.g===g.k),['n','bm','d','i','h','p','gun','st'],['p','asc'])}</div>`).join('')+foot;
 
  const regionView=(r,kind,tab)=>{
   const L=r.L,bad=L.filter(s=>s.st<=1);
