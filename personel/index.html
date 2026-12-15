@@ -69,6 +69,17 @@ main{max-width:760px;margin:0 auto;padding:14px 16px 60px}
 .mk.ok i{color:var(--grn)}.mk.nx i{color:var(--acc)}
 .you{position:absolute;top:-30px;transform:translateX(-50%);background:var(--nav);color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;white-space:nowrap}
 .you::after{content:'';position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);border:4px solid transparent;border-top-color:var(--nav);border-bottom:0}
+.goal{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;background:linear-gradient(135deg,#fff7f1,#fff);border:1px solid #f6d3bd;border-radius:14px;padding:16px}
+.ring{position:relative;width:104px;height:104px}.ring svg{width:104px;height:104px;transform:rotate(-90deg)}.ring circle{fill:none;stroke-width:10}.ring .bg{stroke:#f3e3d8}.ring .fg{stroke:var(--acc);stroke-linecap:round;transition:stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1)}
+.ring .c{position:absolute;inset:0;display:grid;place-content:center;text-align:center}.ring .c b{font-size:28px;line-height:1;color:var(--acc)}.ring .c span{font-size:11px;color:var(--mut)}
+.goal h3{font-size:16px;color:var(--ink)}.goal h3 em{font-style:normal;color:var(--acc)}
+.goal .sub{font-size:12.5px;color:var(--mut);margin:2px 0 10px}
+.plan{display:grid;gap:6px}.plan div{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;background:#fff;border:1px solid var(--ln);border-radius:10px;padding:7px 10px;font-size:13px}
+.plan div.f{border-color:var(--acc);box-shadow:0 0 0 3px rgba(192,80,26,.1)}
+.plan .bd{font-weight:800;color:var(--nav);min-width:34px}.plan .k{color:var(--mut)}.plan .g{font-weight:700;color:var(--acc);white-space:nowrap}
+.proj{display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding:11px 13px;border-radius:10px;font-size:13px}
+.proj.up{background:var(--gbg);color:#1e5a33}.proj.dn{background:#eef3ff;color:#1d3f8f}.proj i{font-style:normal;font-size:18px;line-height:1.2}
+@media(max-width:520px){.goal{grid-template-columns:1fr;justify-items:center;text-align:center}.goal .plan{width:100%;text-align:left}}
 .next{display:flex;gap:12px;align-items:center;background:#fff4ec;border:1px solid #f6d3bd;border-radius:10px;padding:12px 14px}
 .next .n{font-size:28px;font-weight:800;color:var(--acc);line-height:1;flex:none}
 .next p{margin:0;font-size:13.5px}
@@ -110,9 +121,9 @@ function lvl(i){const done=BAR.filter(b=>i>=b);const nx=BAR.find(b=>i<b);return{
 function home(){
   const top=P.slice(0,3),rest=P.slice(3,20);
   const order=[top[1],top[0],top[2]].filter(Boolean),cls={1:'p1',2:'p2',3:'p3'};
-  return `<section class="hero"><h1>Durumuna bak</h1><p>Adını yaz, indirme sayını ve bir sonraki bareme ne kadar kaldığını gör.</p>
-  <div class="sw"><input id="q" type="search" placeholder="Adın ve soyadın (ör. Ayşe K.)" autocomplete="off" aria-label="Personel ara"><div id="res"></div></div>
-  <div class="hint">Soyadının sadece baş harfi yazılıdır. Mağaza adıyla da arayabilirsin.</div></section>
+  return `<section class="hero"><h1>Skor kartını aç</h1><p>Adını yaz; indirme sayını, sıranı ve bir sonraki bareme ne kadar kaldığını gör.</p>
+  <div class="sw"><input id="q" type="search" placeholder="Adın soyadın (ör. Ayşe Kulaçoğlu)" autocomplete="off" aria-label="Personel ara"><div id="res"></div></div>
+  <div class="hint">Sadece adını ya da mağaza adını yazarak da arayabilirsin.</div></section>
   <div class="card"><h2>🏆 Türkiye geneli en çok indirtenler</h2><p class="note">${veri()}</p>
   <div class="pod">${order.map(p=>{const n=top.indexOf(p)+1;return `<div class="pd ${cls[n]}" data-p="${p.id}"><div class="md">${n}</div><div class="nm">${esc(p.ad)}</div><div class="st">${esc(p.m)}</div><div class="v">${fmt(p.i)} <small>indirme</small></div></div>`}).join('')}</div>
   <ol class="lst" id="lst">${rows(rest,4)}</ol>${P.length>20?`<button class="more" id="more">Tüm sıralamayı göster (${fmt(P.length)} kişi)</button>`:''}</div>
@@ -125,12 +136,20 @@ function tipsCard(){return `<div class="card"><h2>Müşteriye nasıl anlatırım
 <div><b>Oyna Kazan</b>Uygulamadaki oyunla 1.000 TL'ye varan indirim kuponu.</div>
 <div><b>WhatsApp destek</b>Servis talepleri için WhatsApp destek hattı.</div></div>
 <p class="note" style="margin:10px 0 0">Teklif et: "Birlikte kuralım mı?" · Telefon elindeyken kuruluma eşlik et.</p></div>`;}
+function goalCard(p,nx){
+  const prev=[0,...BAR].filter(b=>b<nx).pop(),frac=(p.i-prev)/(nx-prev),C=2*Math.PI*44,rem=nx-p.i;
+  const ups=BAR.filter(b=>b>p.i).slice(0,3);
+  const plan=ups.map((b,k)=>`<div class="${k?'':'f'}"><span class="bd">${b}</span><span class="k">${fmt(b-p.i)} indirme kaldı</span><span class="g">${kalan?`günde ${Math.ceil((b-p.i)/kalan)}`:'—'}</span></div>`).join('');
+  const pace=ay?p.i/ay:0,proj=Math.round(p.i+pace*kalan),pb=BAR.filter(b=>proj>=b).pop();
+  const projHtml=!kalan?'':proj>=nx?`<div class="proj up"><i>🚀</i><span>Bu hızla gidersen ay sonunda yaklaşık <b>${fmt(proj)} indirmeye</b> ulaşırsın${pb?`, <b>${pb} baremini</b> geçmiş olursun`:''}. Tempoyu koru!</span></div>`:`<div class="proj dn"><i>💪</i><span>Şu anki hızınla ay sonunda yaklaşık <b>${fmt(proj)} indirme</b> yaparsın. <b>${nx} baremine</b> ulaşmak için günde <b>${Math.ceil(rem/kalan)}</b> indirmeye çıkman yeterli.</span></div>`;
+  return `<div class="goal"><div class="ring"><svg viewBox="0 0 104 104"><circle class="bg" cx="52" cy="52" r="44"/><circle class="fg" id="ringfg" cx="52" cy="52" r="44" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-off="${C*(1-frac)}"/></svg><div class="c"><b>${fmt(rem)}</b><span>indirme kaldı</span></div></div><div><h3>Sıradaki barem: <em>${nx} indirme</em></h3><p class="sub">${kalan?`Ay sonuna ${kalan} gün var. Hangi bareme günde kaç indirmeyle ulaşırsın:`:'Bugün son gün!'}</p><div class="plan">${plan}</div></div></div>${projHtml}`;
+}
 function profile(p){
   const {done,nx}=lvl(p.i);const pos=Math.min(1,p.i/150)*100;
   const same=P.filter(x=>x.m===p.m);const sr=same.indexOf(p)+1;
   const rem=nx?nx-p.i:0,gun=nx&&kalan?Math.ceil(rem/kalan):0;
   const first=esc(p.ad.split(' ')[0]);
-  const nextBox=nx?`<div class="next"><div class="n">${fmt(rem)}</div><p><b>${nx} indirme baremine ${fmt(rem)} indirme kaldı.</b>${kalan?` Ay sonuna ${kalan} gün var; günde ${gun} indirme ile ulaşırsın.`:''}</p></div>`
+  const nextBox=nx?goalCard(p,nx)
    :`<div class="next done"><div class="n">✓</div><p><b>Tüm baremleri geçtin, tebrikler ${first}!</b> 150'den sonra her yeni indirme ayrıca sayılıyor, devam!</p></div>`;
   const msg=p.r<=3?`🏆 Türkiye genelinde ${p.r}. sıradasın!`:p.r<=20?`Türkiye genelinde ilk 20'desin, harika gidiyorsun.`:done.length?`${done.length}. baremi geçtin, sıradaki seni bekliyor.`:`İlk baremin (25 indirme) çok yakın, hadi!`;
   return `<div class="card pf"><div class="av">${first.charAt(0)}</div><h1>${esc(p.ad)}</h1><div class="sm">${esc(p.m)}</div>
@@ -148,8 +167,8 @@ function profile(p){
   ${tipsCard()}`;
 }
 function notFound(q){
-  return `<div class="warn"><h2>Adına kayıtlı indirme bulunmuyor</h2><p><b>"${esc(q)}"</b> için bu ay henüz geçerli bir indirme görünmüyor.</p><p>Lütfen bu konuya biraz daha ağırlık verin. Her müşteriye uygulamayı anlatın, ilk barem sadece <b>25 indirme</b>.</p><p style="font-size:12.5px;color:var(--mut)">Adını "Ayşe K." gibi, soyadının baş harfiyle yazdığından emin ol. İndirme yaptıysan ama görünmüyorsa, kişisel QR kodunla okutulduğunu mağaza müdürüne kontrol ettir.</p></div>
-  <section class="hero"><h1>Tekrar ara</h1><p>Ad ve soyadının baş harfi.</p><div class="sw"><input id="q" type="search" value="${esc(q)}" autocomplete="off" aria-label="Personel ara"><div id="res"></div></div></section>${tipsCard()}`;
+  return `<div class="warn"><h2>Adına kayıtlı indirme bulunmuyor</h2><p><b>"${esc(q)}"</b> için bu ay henüz geçerli bir indirme görünmüyor.</p><p>Lütfen bu konuya biraz daha ağırlık verin. Her müşteriye uygulamayı anlatın, ilk barem sadece <b>25 indirme</b>.</p><p style="font-size:12.5px;color:var(--mut)">Adını ve soyadını doğru yazdığından emin ol. İndirme yaptıysan ama görünmüyorsa, kişisel QR kodunla okutulduğunu mağaza müdürüne kontrol ettir.</p></div>
+  <section class="hero"><h1>Tekrar ara</h1><p>Adın ve soyadın.</p><div class="sw"><input id="q" type="search" value="${esc(q)}" autocomplete="off" aria-label="Personel ara"><div id="res"></div></div></section>${tipsCard()}`;
 }
 function find(q){const n=norm(q);if(!n)return[];const parts=n.split(' ');return P.filter(p=>parts.every(w=>p.k.split(' ').some(t=>t.startsWith(w))));}
 function bindSearch(){
@@ -172,7 +191,7 @@ function show(){
   else if(h==='tum')html=`<div class="card"><h2>Tüm sıralama</h2><p class="note">${veri()}</p><ol class="lst">${rows(P)}</ol></div>`;
   else html=home();
   $('#view').innerHTML=html;scrollTo(0,0);bindSearch();
-  const f=$('#fill');if(f&&cur){requestAnimationFrame(()=>requestAnimationFrame(()=>f.style.width=Math.min(100,cur.i/150*100)+'%'));}
+  const rg=$('#ringfg');if(rg)requestAnimationFrame(()=>requestAnimationFrame(()=>rg.style.strokeDashoffset=rg.dataset.off));const f=$('#fill');if(f&&cur){requestAnimationFrame(()=>requestAnimationFrame(()=>f.style.width=Math.min(100,cur.i/150*100)+'%'));}
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-p],[data-nf],#more,#back');if(!b)return;
